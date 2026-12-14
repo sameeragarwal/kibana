@@ -12,11 +12,13 @@ import type { SandboxCallContext } from './tool_utils';
 import { authorizeConnector } from './connector_authorization';
 import { writeConnectorManifest } from './connector_manifest';
 import { writeElasticManifest } from './elastic_manifest';
+import { createArtifactReminderTracker } from './investigation_artifacts';
 
 /**
  * Tracks per-conversation workspace state (connector IDs) and writes the connector manifest
  * (and, when configured, the Elasticsearch telemetry manifest) to the sandbox whenever the
- * session is reset or the allowed connector list changes.
+ * session is reset or the allowed connector list changes. Also tracks per-conversation
+ * investigation-artifact write streaks for the bash reminder.
  *
  * Create one instance per plugin lifecycle and share it across all sandbox tools.
  */
@@ -35,6 +37,8 @@ export const createSandboxWorkspaceManager = ({
   const lastConnectorIds = new Map<SandboxSession, string>();
 
   return {
+    artifactReminders: createArtifactReminderTracker(),
+
     async ensureWorkspaceReady({
       session,
       callContext,

@@ -14,6 +14,7 @@ import type { Logger } from '@kbn/core/server';
 import type { SandboxPluginStart, SandboxSession } from '@kbn/sandbox-plugin/server';
 import { getConversationId, getSandboxCallContext, resolveAbsolutePath } from './tool_utils';
 import type { SandboxWorkspaceManager } from './sandbox_workspace_manager';
+import { referencesInvestigationArtifact } from './investigation_artifacts';
 
 export const SANDBOX_WRITE_FILE_TOOL_ID = 'nightshift_sandbox_write_file';
 
@@ -109,6 +110,10 @@ export const createSandboxWriteFileTool = ({
             },
           ],
         };
+      }
+
+      if (referencesInvestigationArtifact(resolvedPath)) {
+        sandboxWorkspaceManager.artifactReminders.recordArtifactWrite(rawConversationId);
       }
 
       const lineCount = params.content.split('\n').length;

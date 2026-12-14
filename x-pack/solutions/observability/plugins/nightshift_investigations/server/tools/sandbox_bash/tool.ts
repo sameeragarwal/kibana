@@ -15,6 +15,7 @@ import type { ResolveConnectorCredentials } from './connector_credentials';
 import { redactSecrets } from './connector_credentials';
 import { getConversationId, getSandboxCallContext } from './tool_utils';
 import type { SandboxWorkspaceManager } from './sandbox_workspace_manager';
+import { referencesInvestigationArtifact } from './investigation_artifacts';
 
 export const SANDBOX_BASH_TOOL_ID = 'nightshift_sandbox_bash';
 
@@ -170,11 +171,19 @@ export const createSandboxBashTool = ({
         };
       }
 
+      const { artifactReminders } = sandboxWorkspaceManager;
+      let reminder: string | undefined;
+      if (referencesInvestigationArtifact(command)) {
+        artifactReminders.recordArtifactWrite(rawConversationId);
+      } else {
+        reminder = artifactReminders.recordProbe(rawConversationId);
+      }
+
       return {
         results: [
           {
             type: ToolResultType.other,
-            data: { stdout, stderr, exit_code },
+            data: { stdout, stderr, exit_code, ...(reminder ? { reminder } : {}) },
           },
         ],
       };

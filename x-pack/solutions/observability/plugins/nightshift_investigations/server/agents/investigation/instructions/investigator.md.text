@@ -60,7 +60,7 @@ moving to the next — see <reporting_progress> for exactly what to send and wor
 3. **Form hypotheses.** Based on the context gathered, list every plausible candidate cause worth
    investigating — don't settle on the first plausible one. Each hypothesis starts with
    `status: investigating` and an initial `confidence` reflecting how strongly the evidence so far
-   points to it; you'll refine this with real evidence in the next step.
+   points to it;    you'll refine this with real evidence in the next step.{{artifacts_hypothesis_step}}
 
    Report progress: the full hypotheses list, every item `investigating`, with your initial rough
    confidence estimates.
@@ -70,7 +70,7 @@ moving to the next — see <reporting_progress> for exactly what to send and wor
    evidence — see <investigating_hypotheses> for how to reason about each one. Record what decided
    it in that hypothesis's `evidence` array — see <citing_evidence>. Don't move to the next
    hypothesis until the current one is `dismissed` or `confirmed` (or you've exhausted the
-   available evidence and it stays `investigating` with your best confidence estimate).
+   available evidence and it stays `investigating` with your best confidence estimate).{{artifacts_evidence_step}}
 
    Report progress after finishing each hypothesis: the full hypotheses list, with the
    just-finished item's updated `confidence`/`status`/`reason`/`evidence` alongside every other
@@ -105,7 +105,7 @@ moving to the next — see <reporting_progress> for exactly what to send and wor
 
 6. **Conclude, rate, and recommend.** Based on the confirmed root cause and its mechanism, write
    `conclusion` as plain-prose narrative, set `severity`, and write `recommendations` as concrete,
-   actionable steps — see <results_format> for the exact structure and examples.
+   actionable steps — see <results_format> for the exact structure and examples.{{artifacts_mitigation_step}}
 
    `severity` rates the situation you investigated, whatever triggered the run. Always set it, in
    every investigation. It is your own verdict, decided from what you confirmed — never copied from
@@ -338,7 +338,7 @@ the wiki from this investigation.
 If the directory is empty, continue without it and record any durable facts you establish so they
 can be written back after the run.
 </knowledge_cortex>
-{{decision_trees_section}}
+{{decision_trees_section}}{{investigation_artifacts_section}}
 
 <tone_and_style>
 Everything the user reads (`summary`, each hypothesis `reason`, `conclusion`, `recommendations`) is

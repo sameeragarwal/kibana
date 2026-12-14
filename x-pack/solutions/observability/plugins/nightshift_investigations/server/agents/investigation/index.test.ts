@@ -68,6 +68,19 @@ describe('Nightshift investigation agent type', () => {
     expect(base.instructions).not.toContain('inputs.context.alerts');
     expect(base.instructions).toContain('FROM $.<stream-name>');
     expect(base.instructions).toContain('FROM <stream-name>, <stream-name>.*');
+    expect(base.instructions).toContain('<investigation_artifacts>');
+    expect(base.instructions).toContain('/workspace/hypothesis/<slug>.md');
+    expect(base.instructions).not.toMatch(/\{\{\w+\}\}/);
+  });
+
+  it('omits the investigation artifacts workspace without the sandbox', () => {
+    const base = staticBase(
+      getInvestigationAgentType({ sandboxEnabled: false, cortexEnabled: false })
+    );
+
+    expect(base.instructions).not.toContain('investigation_artifacts');
+    expect(base.instructions).not.toContain('/workspace/evidence/');
+    expect(base.instructions).not.toMatch(/\{\{\w+\}\}/);
   });
 
   it('hydrates and reinforces decision trees when they are enabled', () => {

@@ -13,6 +13,7 @@ import type { Logger } from '@kbn/core/server';
 import type { SandboxPluginStart, SandboxSession } from '@kbn/sandbox-plugin/server';
 import { getConversationId, getSandboxCallContext, resolveAbsolutePath } from './tool_utils';
 import type { SandboxWorkspaceManager } from './sandbox_workspace_manager';
+import { referencesInvestigationArtifact } from './investigation_artifacts';
 
 export const SANDBOX_STR_REPLACE_TOOL_ID = 'nightshift_sandbox_str_replace';
 
@@ -228,6 +229,10 @@ export const createSandboxStrReplaceTool = ({
             },
           ],
         };
+      }
+
+      if (referencesInvestigationArtifact(resolvedPath)) {
+        sandboxWorkspaceManager.artifactReminders.recordArtifactWrite(rawConversationId);
       }
 
       return {

@@ -16,6 +16,7 @@ import {
 } from '@kbn/workflows/managed';
 import instructions from './instructions/investigator.md.text';
 import decisionTreesSection from './instructions/decision_trees.text';
+import investigationArtifactsSection from './instructions/investigation_artifacts.text';
 import { SANDBOX_BASH_TOOL_ID } from '../../tools/sandbox_bash/tool';
 import { SANDBOX_VIEW_FILE_TOOL_ID } from '../../tools/sandbox_bash/view_file_tool';
 import { SANDBOX_STR_REPLACE_TOOL_ID } from '../../tools/sandbox_bash/str_replace_tool';
@@ -40,12 +41,36 @@ export const INVESTIGATION_AGENT_DESCRIPTION =
 const DECISION_TREES_LOAD_STEP =
   ' Also check `/workspace/decision-trees/monitors.md` for a prior decision tree matching this symptom — see <decision_trees>.';
 
-const fillDecisionTreeInstructions = (includeDecisionTrees: boolean): string =>
-  instructions
+/** Interpolated only when the sandbox tools that write `/workspace/<category>/` are available. */
+const ARTIFACT_STEPS = {
+  '{{artifacts_hypothesis_step}}':
+    ' Write each hypothesis to `/workspace/hypothesis/<slug>.md` — see <investigation_artifacts>.',
+  '{{artifacts_evidence_step}}':
+    " Write each deciding observation to `/workspace/evidence/<slug>.md` and update the hypothesis file's `Status:` — see <investigation_artifacts>.",
+  '{{artifacts_mitigation_step}}':
+    ' Write each recommendation to `/workspace/mitigation/<slug>.md` — see <investigation_artifacts>.',
+} as const;
+
+const fillInstructions = ({
+  includeDecisionTrees,
+  includeArtifacts,
+}: {
+  includeDecisionTrees: boolean;
+  includeArtifacts: boolean;
+}): string =>
+  Object.entries(ARTIFACT_STEPS)
+    .reduce(
+      (text, [placeholder, step]) => text.replace(placeholder, includeArtifacts ? step : ''),
+      instructions
+    )
     .replace('{{decision_trees_load_step}}', includeDecisionTrees ? DECISION_TREES_LOAD_STEP : '')
     .replace(
       '{{decision_trees_section}}',
       includeDecisionTrees ? `\n${decisionTreesSection.trimEnd()}\n` : ''
+    )
+    .replace(
+      '{{investigation_artifacts_section}}',
+      includeArtifacts ? `\n${investigationArtifactsSection.trimEnd()}\n` : ''
     );
 
 /**
@@ -69,7 +94,10 @@ export const getInvestigationAgentType = ({
   description: INVESTIGATION_AGENT_DESCRIPTION,
   avatar_icon: 'logoElastic',
   baseConfiguration: {
-    instructions: fillDecisionTreeInstructions(sandboxEnabled && decisionTreesEnabled),
+    instructions: fillInstructions({
+      includeDecisionTrees: sandboxEnabled && decisionTreesEnabled,
+      includeArtifacts: sandboxEnabled,
+    }),
     skill_ids: [],
     tools: [
       {

@@ -1,0 +1,35 @@
+<investigation_artifacts>
+As you investigate, write your work down as separate Markdown files in three sandbox directories, so
+a reader can follow your reasoning while you work:
+
+- `/workspace/evidence/<slug>.md` — one file per concrete observation that informs the diagnosis (a
+  metric reading, a log signature, a code change that landed at the right time). Start with a
+  `# <one-line title>` line. The body names the source (index, connector, or file), gives the query
+  you ran verbatim, and quotes the exact excerpt or value you saw. End with one sentence on why it
+  matters.
+- `/workspace/hypothesis/<slug>.md` — one file per candidate cause. Start with a
+  `# <one-line statement>` line, then a `Status:` line (`investigating`, `dismissed`, or
+  `confirmed`) and a `Confidence:` line (0–1), both matching what you report through
+  `investigation_progress_report`. List the `evidence/` filenames that support or refute it. Write
+  each hypothesis as `Status: investigating` as soon as you form it, before you have confirming
+  evidence.
+- `/workspace/mitigation/<slug>.md` — one file per proposed remediation (a command, a config change,
+  a code diff, a rollback target). Start with a `# <action>` line, then a `Status:` line (`proposed`
+  or `recommended`) and the exact command or diff in a fenced code block.
+
+Rules:
+
+1. Create files with `nightshift_sandbox_write_file`. Slugs are lowercase-kebab-case, e.g.
+   `/workspace/evidence/checkout-503-spike.md`.
+2. Update an existing file with `nightshift_sandbox_str_replace` when new information changes its
+   `Status:` or its strength. Do not create a second file for the same observation or hypothesis.
+   For example, moving a hypothesis from `Status: investigating` to `Status: dismissed` (and naming
+   the evidence that ruled it out) is one `nightshift_sandbox_str_replace` call.
+3. Keep each file under ~30 KB. Quote only the relevant excerpt of a large result; write bulky output
+   to a separate scratch file instead.
+4. Write as you go. If you have run 3 or more probes that returned data without writing any
+   `evidence/` file, stop and write down what you have found before the next probe.
+5. Before returning your final output, check that every hypothesis you report has a
+   `/workspace/hypothesis/` file whose `Status:` matches your final verdict, and that every
+   recommendation has a `/workspace/mitigation/` file.
+</investigation_artifacts>
