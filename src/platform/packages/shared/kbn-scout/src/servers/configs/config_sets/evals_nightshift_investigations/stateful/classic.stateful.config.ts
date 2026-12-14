@@ -111,6 +111,7 @@ const createInvestigationConfig = (): ScoutServerConfig => {
         // Capacity counts normal-cost tasks, not raw cost units; reserve five background task slots.
         `--xpack.task_manager.capacity=${Math.max(10, concurrency + 5)}`,
         '--feature_flags.overrides.streams.significantEventsAvailable=true',
+        '--feature_flags.overrides.nightshift.enabled=true',
         '--xpack.nightshift_investigations.cortex.enabled=false',
         `--config=${sandboxConfigPath}`,
         '--uiSettings.overrides.workflows:ui:enabled=true',
