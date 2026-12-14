@@ -28,6 +28,9 @@ import { writeElasticManifest } from './elastic_manifest';
 const mockWriteConnectorManifest = writeConnectorManifest as jest.Mock;
 const mockWriteElasticManifest = writeElasticManifest as jest.Mock;
 
+const writeFilesSuccess = async (files: unknown[]) =>
+  files.map(() => ({ bytes_written: 0, success: true }));
+
 const createSessionMock = (isReset: boolean): SandboxSession => {
   const session = {
     get isReset() {
@@ -35,7 +38,7 @@ const createSessionMock = (isReset: boolean): SandboxSession => {
     },
     runCommand: jest.fn(),
     readFiles: jest.fn(),
-    writeFiles: jest.fn().mockResolvedValue([{ bytes_written: 0, success: true }]),
+    writeFiles: jest.fn().mockImplementation(writeFilesSuccess),
     mkdirs: jest.fn(),
     statFiles: jest.fn().mockImplementation(async (paths: string[]) =>
       paths.map((path) => ({
@@ -61,7 +64,7 @@ const createMutableSessionMock = (): {
     },
     runCommand: jest.fn(),
     readFiles: jest.fn(),
-    writeFiles: jest.fn().mockResolvedValue([{ bytes_written: 0, success: true }]),
+    writeFiles: jest.fn().mockImplementation(writeFilesSuccess),
     mkdirs: jest.fn(),
     statFiles: jest.fn().mockImplementation(async (paths: string[]) =>
       paths.map((path) => ({

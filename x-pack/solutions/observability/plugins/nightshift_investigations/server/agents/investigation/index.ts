@@ -22,6 +22,7 @@ import {
   NIGHTSHIFT_SANDBOX_MATERIALIZE_WORKSPACE_WORKFLOW_ID,
 } from '@kbn/workflows/managed';
 import { NIGHTSHIFT_INVESTIGATION_AGENT_ID } from '../../../common';
+import { investigationPacingHook } from './pacing_hook';
 import instructions from './instructions/investigator.md.text';
 import decisionTreesSection from './instructions/decision_trees.text';
 import { SANDBOX_BASH_TOOL_ID } from '../../tools/sandbox_bash/tool';
@@ -45,6 +46,9 @@ export const SANDBOX_TOOL_IDS = [
  * every run on a template conversation, which every investigation is.
  */
 export const INVESTIGATION_TOOL_IDS = [SET_IMPACT_TOOL_ID, SET_HYPOTHESES_TOOL_ID] as const;
+
+/** Tool-call cycles per investigation round, within the `investigate` step's 30 minute timeout. */
+export const INVESTIGATION_CYCLE_LIMIT = 50;
 
 export const INVESTIGATION_AGENT_NAME = 'Nightshift Investigator';
 export const INVESTIGATION_AGENT_DESCRIPTION =
@@ -142,6 +146,9 @@ export const getInvestigationAgentType = ({
       },
     ],
     enable_elastic_capabilities: false,
+    // Gathering context, testing several hypotheses, and recording them does not fit the
+    // platform's default of 30 cycles.
+    cycle_limit: INVESTIGATION_CYCLE_LIMIT,
     connector_ids: telemetryConnectorId ? [telemetryConnectorId] : [],
     ...(() => {
       // Decision trees are no longer a separate before-agent hook: they hydrate as a third
@@ -196,6 +203,7 @@ export const registerInvestigationAgentType = (
     logger,
   }: InvestigationAgentTypeOptions
 ): void => {
+  agentBuilder.hooks.registerCycleHook(investigationPacingHook);
   agentBuilder.agents.registerType(
     getInvestigationAgentType({
       sandboxEnabled,

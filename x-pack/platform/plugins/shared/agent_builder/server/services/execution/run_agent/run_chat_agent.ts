@@ -385,7 +385,8 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
       }
     );
 
-    const graphRecursionLimit = getRecursionLimit(CYCLE_LIMIT);
+    const cycleLimit = agentConfiguration.cycle_limit ?? CYCLE_LIMIT;
+    const graphRecursionLimit = getRecursionLimit(cycleLimit);
 
     // Tool-specific summarization of history tool results; substitution marks are layered on top
     // when the context is rendered.
@@ -463,7 +464,7 @@ export const runDefaultAgentMode: RunChatAgentFn = async (
       createInitializerCommand({
         pendingTurn,
         roundId,
-        cycleLimit: CYCLE_LIMIT,
+        cycleLimit,
         toolManager,
         promptManager,
         eventEmitter,

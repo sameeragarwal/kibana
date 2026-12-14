@@ -69,7 +69,7 @@ const workflow = parse(NIGHTSHIFT_INVESTIGATION_WORKFLOW.yaml) as {
 describe('Nightshift investigation workflow', () => {
   it('records the investigation through the agent tools rather than persist steps', () => {
     expect(NIGHTSHIFT_INVESTIGATION_WORKFLOW.id).toBe('system-nightshift-investigation');
-    expect(NIGHTSHIFT_INVESTIGATION_WORKFLOW.version).toBe(4);
+    expect(NIGHTSHIFT_INVESTIGATION_WORKFLOW.version).toBe(5);
     expect(investigation.name).toBe('Nightshift Investigation');
     expect(investigation.steps.map((step) => step.name)).toEqual([
       'resolve_model',
@@ -80,6 +80,8 @@ describe('Nightshift investigation workflow', () => {
       'list_investigation_sources',
       'resolve_investigation_sources',
       'investigate',
+      'read_investigation',
+      'record_missing_verdict',
       'emit_investigation_completed',
       'notify_completed',
     ]);
@@ -180,6 +182,24 @@ describe('Nightshift investigation workflow', () => {
       ).toHaveLength(10000);
       expect(engine.parseAndRenderSync(fallback[0].with.reason, {})).toBe('Investigation failed');
     }
+  });
+
+  it('runs one nonfatal recording round in the same conversation when no verdict was recorded', () => {
+    expect(requireStep('read_investigation')).toMatchObject({
+      type: 'kibana.request',
+      with: { method: 'GET', headers: { 'elastic-api-version': '1' } },
+      'on-failure': { continue: true },
+    });
+    const recordVerdict = requireStep('record_missing_verdict');
+    expect(recordVerdict).toMatchObject({
+      type: 'ai.agent',
+      'agent-id': 'nightshift.investigation',
+      'on-failure': { continue: true },
+    });
+    expect(recordVerdict.if).toContain('steps.read_investigation.output.metadata.verdict == blank');
+    expect(recordVerdict.with?.conversation_id).toBe(
+      requireStep('investigate').with?.conversation_id
+    );
   });
 
   it('attributes agent calls to Nightshift under the shared investigation id', () => {

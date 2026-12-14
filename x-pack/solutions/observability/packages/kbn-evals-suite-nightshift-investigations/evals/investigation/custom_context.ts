@@ -17,7 +17,7 @@ import {
  * investigations run with the same user-provided nudges as production.
  */
 export const CUSTOMER0_CUSTOM_CONTEXT: readonly string[] = [
-  "Source code: when Kibana or Elasticsearch behavior is involved, establish the timeline from telemetry first, then read the relevant code before concluding, even if the cause already seems clear. The repos are public: github.com/elastic/kibana and github.com/elastic/elasticsearch (shallow blobless clone in the sandbox; find files with `git ls-tree`/`git grep`, don't guess paths).",
+  'Source code: when Kibana or Elasticsearch behavior is involved, establish the timeline from telemetry first, then read the relevant code before concluding, even if the cause already seems clear. The repos are public: github.com/elastic/kibana and github.com/elastic/elasticsearch (shallow blobless clone in the sandbox; find files with `git ls-tree`/`git grep`, don\'t guess paths).',
 ];
 
 /** The custom context snippets an investigation dataset runs with. */

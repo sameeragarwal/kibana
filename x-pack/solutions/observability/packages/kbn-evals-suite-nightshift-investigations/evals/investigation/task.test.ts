@@ -223,9 +223,7 @@ it('flags a finished investigation whose conversation never finished persisting'
     .mockResolvedValueOnce({ investigation_id: 'unpersisted' })
     .mockResolvedValueOnce(investigation({ id: 'unpersisted' }))
     .mockResolvedValue({
-      rounds: [
-        { trace_id: 'partial-trace', status: ConversationRoundStatus.inProgress, steps: [] },
-      ],
+      rounds: [{ trace_id: 'partial-trace', status: ConversationRoundStatus.inProgress, steps: [] }],
     });
 
   expect(await runInvestigation(fetch, example, connector)).toMatchObject({

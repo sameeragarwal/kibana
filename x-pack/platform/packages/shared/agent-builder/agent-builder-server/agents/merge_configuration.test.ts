@@ -253,6 +253,18 @@ describe('mergeAgentConfiguration', () => {
     });
   });
 
+  describe('cycle_limit (type-only)', () => {
+    it('takes the base cycle limit', () => {
+      expect(mergeAgentConfiguration({ cycle_limit: 60 }, { tools: [] }).cycle_limit).toBe(60);
+    });
+
+    it('leaves it unset when the base does not set it', () => {
+      expect(mergeAgentConfiguration({ instructions: 'base' }, { tools: [] }).cycle_limit).toBe(
+        undefined
+      );
+    });
+  });
+
   it('does not mutate its inputs', () => {
     const base: AgentBaseConfiguration = { skill_ids: ['s1'], tools: [{ tool_ids: ['a'] }] };
     const delta: AgentConfiguration = { tools: [{ tool_ids: ['b'] }], skill_ids: ['s2'] };

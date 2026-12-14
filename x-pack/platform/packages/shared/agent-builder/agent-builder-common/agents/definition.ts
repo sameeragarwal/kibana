@@ -179,6 +179,12 @@ export interface AgentConfiguration {
   reasoning_level?: ChatCompletionReasoningEffort;
 
   /**
+   * Optional maximum number of agent cycles (model calls with tool use) per round before the agent
+   * is forced to answer. Only agent types can set it; defaults to the platform limit.
+   */
+  cycle_limit?: number;
+
+  /**
    * Destructive APIs pre-approved for every run of this agent.
    */
   approvals?: AgentApprovals;
@@ -200,7 +206,7 @@ export interface AgentApprovals {
  */
 export type AgentConfigurationInput = Omit<
   AgentConfiguration,
-  'inference_feature_id' | 'reasoning_level'
+  'inference_feature_id' | 'reasoning_level' | 'cycle_limit'
 >;
 
 /**

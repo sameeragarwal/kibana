@@ -28,7 +28,7 @@ import type { HandoverParams } from '../types';
 export const createCycleLimitSystemMessage = (cycle: number): BaseMessage => {
   return createUserMessage(`<system-notice>
 You action budget is almost expired for that round. You only have ${cycle} cycles (tool calls) left before the execution will be terminated.
-Finish what you are doing in that budget and proceed to respond to the user before reaching the end of the cycles.
+Finish what you are doing in that budget. If your instructions require recording results with tools, record them now, in parallel where possible, then respond to the user before reaching the end of the cycles.
 Interrupt your current action if necessary to make sure you finish before termination.
 </system-notice>`);
 };

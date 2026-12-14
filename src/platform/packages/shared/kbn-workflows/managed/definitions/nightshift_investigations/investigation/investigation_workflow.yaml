@@ -225,6 +225,36 @@ steps:
         Additional context: {{ inputs.context | json }}
         {% endif %}
 
+  # The agent records its conclusion as the conversation's `verdict`. A round that ran out of budget
+  # or ended without one gets one short follow-up round that records it from what it already found.
+  - name: read_investigation
+    type: kibana.request
+    with:
+      method: GET
+      path: '/s/{{ workflow.spaceId }}/internal/investigations/investigations/{{ inputs.investigation_id | default: execution.id }}'
+      headers:
+        x-elastic-internal-origin: 'kibana'
+        elastic-api-version: '1'
+    on-failure:
+      continue: true
+
+  - name: record_missing_verdict
+    type: ai.agent
+    if: '${{ steps.read_investigation.error == null and steps.read_investigation.output.metadata.verdict == blank }}'
+    agent-id: nightshift.investigation
+    connector-id: '{{ steps.resolve_model.output.connector_id }}'
+    plugin-id: 'nightshift_investigation'
+    aggregate-by: 'nightshift'
+    product-solution: 'observability'
+    product-feature: 'nightshift'
+    timeout: 600s
+    with:
+      conversation_id: '${{ steps.persist_investigation_started.output.conversation_id }}'
+      message: |
+        The previous round ended without recording a `verdict`, so this investigation has no conclusion yet. Do not run new queries. From the evidence already gathered in this conversation, record now, in parallel: `set_conversation_metadata` with `summary`, `verdict`, and `severity`; the final `agentic_investigations.set_hypotheses`; and `agentic_investigations.set_impact` if it is missing. If no cause was confirmed, the `verdict` says so and names the leading candidate and what would confirm it. Then end with a one-sentence chat message.
+    on-failure:
+      continue: true
+
   - name: emit_investigation_completed
     type: kibana.request
     with:

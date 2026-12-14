@@ -55,6 +55,9 @@ describe('Nightshift investigation agent type', () => {
     expect(agentBuilder.agents.registerType).toHaveBeenCalledWith(
       expect.objectContaining({ id: NIGHTSHIFT_INVESTIGATION_AGENT_TYPE_ID })
     );
+    expect(agentBuilder.hooks.registerCycleHook).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'nightshift.investigation.pacing' })
+    );
   });
 
   it('carries a standalone sandbox prompt and no Elastic tools', () => {
@@ -65,6 +68,7 @@ describe('Nightshift investigation agent type', () => {
     expect(base).toMatchObject({
       enable_elastic_capabilities: false,
       skill_ids: [],
+      cycle_limit: 50,
       workflow_ids: ['system-nightshift-sandbox-materialize-workspace'],
       post_execution_workflow_ids: ['system-nightshift-agent-optimize'],
     });

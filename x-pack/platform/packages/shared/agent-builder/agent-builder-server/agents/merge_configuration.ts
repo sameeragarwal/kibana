@@ -18,9 +18,10 @@ import { allToolsSelection, allToolsSelectionWildcard } from '@kbn/agent-builder
  * (including legacy "undefined means all" semantics for skill_ids / connector_ids).
  *
  * Excludes `approvals`, which are not merged. An agent's defaults come only from its
- * own configuration.
+ * own configuration. `cycle_limit` can only come from the type.
  */
-export type AgentBaseConfiguration = Partial<Omit<AgentConfigurationInput, 'approvals'>>;
+export type AgentBaseConfiguration = Partial<Omit<AgentConfigurationInput, 'approvals'>> &
+  Pick<AgentConfiguration, 'cycle_limit'>;
 
 /**
  * Delimiter inserted between a type's base instructions and the agent's own
@@ -63,6 +64,7 @@ const mergeToolSelections = (base: ToolSelection[], delta: ToolSelection[]): Too
  * - tools / skill_ids / plugin_ids / workflow_ids / post_execution_workflow_ids / connector_ids / ai_indices / subagent_ids: union, base-first,
  *   deduplicated. A base that sets `connector_ids: []` pins the floor to "no connectors".
  * - enable_elastic_capabilities: the delta overrides the base when set.
+ * - cycle_limit: taken from the base when set.
  */
 export const mergeAgentConfiguration = (
   base: AgentBaseConfiguration | undefined,
@@ -106,6 +108,9 @@ export const mergeAgentConfiguration = (
   if (base.enable_elastic_capabilities !== undefined) {
     result.enable_elastic_capabilities =
       delta.enable_elastic_capabilities ?? base.enable_elastic_capabilities;
+  }
+  if (base.cycle_limit !== undefined) {
+    result.cycle_limit = base.cycle_limit;
   }
 
   return result;

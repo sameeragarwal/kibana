@@ -33,6 +33,7 @@ import {
 } from '@kbn/agent-builder-common';
 import type { ResolvedConfiguration } from './types';
 import { convertError, isContextLengthError, isRecoverableError } from './utils/errors';
+import { coerceToolCallArgs } from './utils/coerce_tool_call_args';
 import {
   createContextManagementNodes,
   type ContextManagementDeps,
@@ -277,8 +278,12 @@ export const createAgentGraph = ({
     // Snapshot the tracker's creation counter before executing the batch.
     const creationsBefore = subagentTracker?.creationCount() ?? 0;
 
-    const toolNode = new ToolNode<BaseMessage[]>(toolManager.list());
-    const toolNodeResult = await toolNode.invoke([createToolCallMessage(outcome.toolCalls)], {});
+    const tools = toolManager.list();
+    const toolNode = new ToolNode<BaseMessage[]>(tools);
+    const toolNodeResult = await toolNode.invoke(
+      [createToolCallMessage(coerceToolCallArgs(outcome.toolCalls, tools))],
+      {}
+    );
 
     // The internal tool id of a call: the step stores the stripped id for browser tools, but
     // `tool_result` events use the prefixed one — reconstruct it from the render state.
