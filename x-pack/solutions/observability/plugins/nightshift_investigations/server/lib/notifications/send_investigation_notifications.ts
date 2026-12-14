@@ -92,6 +92,16 @@ export const sendInvestigationNotifications = async (
     },
     signal: context.abortSignal,
     onTerminalPhaseSelected,
+    // A mention in a thread no investigation holds yet starts a new investigation there.
+    onDestinationDelivered: (destinationId) =>
+      claimRootSlackThreads({
+        client,
+        routingClient,
+        investigationId,
+        executionId,
+        destinationId,
+        logger: context.logger,
+      }),
   });
   await recordSlackThreadStatusMessages({
     client,
@@ -99,13 +109,6 @@ export const sendInvestigationNotifications = async (
     investigationId,
     executionId,
     phase,
-    logger: context.logger,
-  });
-  await claimRootSlackThreads({
-    client,
-    routingClient,
-    investigationId,
-    executionId,
     logger: context.logger,
   });
   return result;
@@ -121,12 +124,14 @@ const claimRootSlackThreads = async ({
   routingClient,
   investigationId,
   executionId,
+  destinationId,
   logger,
 }: {
   client: ReturnType<GetInvestigationsClient>;
   routingClient: NotificationRoutingClient;
   investigationId: string;
   executionId: string;
+  destinationId: string;
   logger: Pick<Logger, 'warn'>;
 }): Promise<void> => {
   const routing = await routingClient.get().catch((error: unknown) => {
@@ -142,6 +147,7 @@ const claimRootSlackThreads = async ({
   }
   for (const destination of routing.destinations) {
     if (
+      destination.id !== destinationId ||
       destination.type !== 'slack' ||
       destination.connector_id !== ELASTIC_APPS_SLACK_CONNECTOR_ID ||
       repliesUnderCallerMessage(destination) ||

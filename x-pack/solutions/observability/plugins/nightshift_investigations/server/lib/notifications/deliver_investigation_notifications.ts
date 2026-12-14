@@ -43,6 +43,8 @@ interface DeliverInvestigationNotificationsParams {
   signal: AbortSignal;
   logger: Pick<Logger, 'warn'>;
   onTerminalPhaseSelected?: () => Promise<void>;
+  /** Runs after each destination, so follow-up work does not wait for slower destinations. */
+  onDestinationDelivered?: (destinationId: string) => Promise<void>;
 }
 
 interface PreparedDestinationDelivery {
@@ -365,6 +367,7 @@ export const deliverInvestigationNotifications = async (
       break;
     }
     await deliverToDestination(params, destinationId, execute, setupError);
+    await params.onDestinationDelivered?.(destinationId);
   }
   return countAttempts(await routingClient.get(), executionId, phase);
 };

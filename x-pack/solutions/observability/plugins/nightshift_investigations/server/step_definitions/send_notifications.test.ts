@@ -326,6 +326,84 @@ describe('nightshift.sendNotifications step', () => {
     });
   });
 
+  describe('RACE REPRO: Slack thread workflow claims before the investigation', () => {
+    // Mirrors SubjectClaimsService: first live holder wins, same holder re-claims as a no-op.
+    const createClaimStore = () => {
+      const holders = new Map<string, string>();
+      const claim = (threadKey: string, investigationId: string) => {
+        const holder = holders.get(threadKey);
+        if (holder && holder !== investigationId) return false;
+        holders.set(threadKey, investigationId);
+        return true;
+      };
+      // What findOrCreateSlackThread({ create: true }) does for a thread with no investigation.
+      const mention = (threadKey: string) => claim(threadKey, 'inv-from-mention');
+      return { holders, claim, mention };
+    };
+
+    const elasticDestination = (channel: string) => ({
+      type: 'slack',
+      connector_id: 'elastic-apps-slack',
+      params: { channel },
+    });
+
+    it('a mention while a second destination is still posting steals the first thread', async () => {
+      const { definition, context, execute, claimSlackThread, getInvestigationExecutionContext } =
+        setup('default', 'elastic-apps-slack');
+      const store = createClaimStore();
+      claimSlackThread.mockImplementation(async ({ investigationId, externalConversationId }) =>
+        store.claim(externalConversationId, investigationId)
+      );
+      getInvestigationExecutionContext.mockResolvedValue({
+        ...(await getInvestigationExecutionContext()),
+        notificationDestinations: [elasticDestination('C1'), elasticDestination('C2')],
+      } as never);
+      execute
+        .mockResolvedValueOnce({
+          status: 'ok',
+          data: { ts: '1.1', channel: 'C1', externalConversationId: 'slack:T:C1:1.1' },
+        } as never)
+        .mockImplementationOnce(async () => {
+          // Thread C1 already exists in Slack; someone mentions @Elastic in it now.
+          store.mention('slack:T:C1:1.1');
+          return {
+            status: 'ok',
+            data: { ts: '2.1', channel: 'C2', externalConversationId: 'slack:T:C2:2.1' },
+          } as never;
+        });
+
+      await definition.handler(context('started'));
+
+      expect(store.holders.get('slack:T:C1:1.1')).toBe('inv-from-mention');
+      expect(store.holders.get('slack:T:C2:2.1')).toBe('inv-1');
+    });
+
+    it('a mention during the agent run after a failed started claim steals the thread for good', async () => {
+      const { definition, context, execute, claimSlackThread } = setup(
+        'default',
+        'elastic-apps-slack'
+      );
+      const store = createClaimStore();
+      claimSlackThread
+        .mockRejectedValueOnce(new Error('transient ES error'))
+        .mockImplementation(async ({ investigationId, externalConversationId }) =>
+          store.claim(externalConversationId, investigationId)
+        );
+      execute.mockResolvedValueOnce({
+        status: 'ok',
+        data: { ts: '1.2', channel: 'C123', externalConversationId: 'slack:T1:C123:1.2' },
+      } as never);
+
+      await definition.handler(context('started'));
+      // ai.agent step runs for minutes; a human replies to the started message.
+      store.mention('slack:T1:C123:1.2');
+      await definition.handler(context('completed'));
+
+      expect(claimSlackThread).toHaveBeenCalledTimes(2);
+      expect(store.holders.get('slack:T1:C123:1.2')).toBe('inv-from-mention');
+    });
+  });
+
   it('validates phase and bounded failure reasons', () => {
     const { definition } = setup();
     expect(definition.inputSchema.safeParse({ investigation_id: 'inv-1' }).success).toBe(false);
